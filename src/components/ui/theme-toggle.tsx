@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useSyncExternalStore, useId, useCallback } from "react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 
 export interface ThemeToggleProps {
   readonly className?: string;
@@ -213,7 +213,7 @@ export function ThemeToggle({
 
       {/* SVG Morph: Sun / Moon with matching icon scale, tilt, and crimson hover styling */}
       <div className="relative z-10 flex items-center justify-center transition-all duration-300 group-hover:scale-115 group-hover:rotate-6 text-foreground group-hover:text-brand-500 pointer-events-none">
-        <motion.svg
+        <m.svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
           width={iconSize}
@@ -227,7 +227,7 @@ export function ThemeToggle({
           <defs>
             <mask id={maskId}>
               <rect x="0" y="0" width="100%" height="100%" fill="white" />
-              <motion.circle
+              <m.circle
                 initial={false}
                 animate={{
                   cx: mounted ? (isDark ? 16 : 28) : 16,
@@ -241,7 +241,7 @@ export function ThemeToggle({
           </defs>
 
           {/* Central Core (Sun Disc <-> Crescent Moon) */}
-          <motion.circle
+          <m.circle
             initial={false}
             cx="12"
             cy="12"
@@ -255,7 +255,7 @@ export function ThemeToggle({
           />
 
           {/* Sun Rays (Expand/Contract & Spin) */}
-          <motion.g
+          <m.g
             initial={false}
             animate={{
               scale: mounted ? (isDark ? 0 : 1) : 0,
@@ -276,8 +276,8 @@ export function ThemeToggle({
             <line x1="20.5" y1="12" x2="22.5" y2="12" />
             <line x1="4.57" y1="19.43" x2="5.99" y2="18.01" />
             <line x1="18.01" y1="5.99" x2="19.43" y2="4.57" />
-          </motion.g>
-        </motion.svg>
+          </m.g>
+        </m.svg>
       </div>
     </button>
   );

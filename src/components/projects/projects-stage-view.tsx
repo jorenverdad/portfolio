@@ -5,9 +5,8 @@ import Image from "next/image";
 import {
   m,
   AnimatePresence,
+  LayoutGroup,
   useReducedMotion,
-  LazyMotion,
-  domMax,
 } from "motion/react";
 import {
   ChevronLeft,
@@ -120,20 +119,20 @@ export function ProjectsStageView({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handlePrev, handleNext]);
 
-  // Autoplay ticker
+  // Autoplay ticker (respecting reduced motion)
   useEffect(() => {
-    if (!isAutoPlay || projects.length <= 1) return;
+    if (!isAutoPlay || shouldReduceMotion || projects.length <= 1) return;
 
     const timer = setInterval(() => {
       handleNext();
     }, 7000);
 
     return () => clearInterval(timer);
-  }, [isAutoPlay, projects.length, handleNext]);
+  }, [isAutoPlay, shouldReduceMotion, projects.length, handleNext]);
 
-  // Handle video autoplay on active project
+  // Handle video autoplay on active project (respecting reduced motion)
   useEffect(() => {
-    if (videoRef.current && activeProject?.video) {
+    if (videoRef.current && activeProject?.video && !shouldReduceMotion) {
       videoRef.current.currentTime = 0;
       videoRef.current.muted = isMuted;
       const playPromise = videoRef.current.play();
@@ -141,7 +140,7 @@ export function ProjectsStageView({
         playPromise.catch(() => {});
       }
     }
-  }, [activeProject?.id, activeProject?.video, isMuted]);
+  }, [activeProject?.id, activeProject?.video, isMuted, shouldReduceMotion]);
 
   // Smoothly center active dock item in horizontal track when index changes (WITHOUT scrolling window)
   useEffect(() => {
@@ -215,13 +214,12 @@ export function ProjectsStageView({
     : `jorenverdad.dev/projects/${activeProject.id}`;
 
   return (
-    <LazyMotion features={domMax}>
-      <div className="relative flex flex-col items-center w-full max-w-[1560px] mx-auto select-none my-1">
-        {/* Subtle Ambient Radial Backlight */}
-        <div
-          className="absolute inset-x-0 top-16 h-[440px] xl:h-[480px] 2xl:h-[520px] rounded-full opacity-35 dark:opacity-20 blur-3xl pointer-events-none -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,var(--color-brand-500),transparent_70%)] transition-all duration-700"
-          aria-hidden="true"
-        />
+    <div className="relative flex flex-col items-center w-full max-w-[1560px] mx-auto select-none my-1">
+      {/* Zero-blur Subtle Ambient Radial Backlight */}
+      <div
+        className="absolute inset-x-0 top-16 h-[440px] xl:h-[480px] 2xl:h-[520px] rounded-full opacity-35 dark:opacity-20 pointer-events-none -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,var(--color-brand-500),transparent_70%)] transition-opacity duration-700"
+        aria-hidden="true"
+      />
 
         {/* 3D Spatial Stage Showcase Viewport */}
         <div
@@ -266,7 +264,7 @@ export function ProjectsStageView({
                     fill
                     sizes="(max-width: 1280px) 180px, (max-width: 1536px) 220px, 280px"
                     className="object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                    loading="eager"
+                    loading="lazy"
                   />
                 ) : (
                   <div className="size-full flex items-center justify-center text-brand-500">
@@ -334,7 +332,7 @@ export function ProjectsStageView({
                     <span className="truncate max-w-[200px] md:max-w-[280px] xl:max-w-[360px] 2xl:max-w-[440px]">
                       {cleanUrl}
                     </span>
-                    <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse ml-1" />
+                    <span className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse ml-1" />
                   </div>
                 </div>
 
@@ -409,7 +407,8 @@ export function ProjectsStageView({
                           loop
                           muted={isMuted}
                           playsInline
-                          autoPlay
+                          autoPlay={!shouldReduceMotion}
+                          controls={Boolean(shouldReduceMotion)}
                           className="size-full object-cover"
                         />
                         {/* Audio Toggle Button */}
@@ -434,7 +433,6 @@ export function ProjectsStageView({
                           sizes="(max-width: 1024px) 100vw, (max-width: 1536px) 600px, 720px"
                           className="object-cover"
                           priority
-                          loading="eager"
                         />
                       </div>
                     ) : (
@@ -452,7 +450,7 @@ export function ProjectsStageView({
                             {activeProject.category}
                           </span>
                           <span className="inline-flex items-center gap-1 text-emerald-400 text-xs font-medium">
-                            <Activity className="size-3 animate-pulse" />
+                            <Activity className="size-3 motion-safe:animate-pulse" />
                             Production Live
                           </span>
                         </div>
@@ -461,7 +459,7 @@ export function ProjectsStageView({
                         <div className="relative z-10 my-auto py-3 flex flex-col items-center">
                           <div className="relative p-3.5 rounded-2xl bg-brand-500/10 text-brand-500 border border-brand-500/30 shadow-lg shadow-brand-500/10 mb-2.5">
                             <Database className="size-8" />
-                            <span className="absolute -top-1 -right-1 size-3 rounded-full bg-emerald-500 border-2 border-bg-surface animate-ping" />
+                            <span className="absolute -top-1 -right-1 size-3 rounded-full bg-emerald-500 border-2 border-bg-surface motion-safe:animate-ping" />
                             <span className="absolute -top-1 -right-1 size-3 rounded-full bg-emerald-500 border-2 border-bg-surface" />
                           </div>
 
@@ -739,7 +737,7 @@ export function ProjectsStageView({
                     fill
                     sizes="(max-width: 1280px) 180px, (max-width: 1536px) 220px, 280px"
                     className="object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                    loading="eager"
+                    loading="lazy"
                   />
                 ) : (
                   <div className="size-full flex items-center justify-center text-brand-500">
@@ -783,13 +781,14 @@ export function ProjectsStageView({
             />
 
             {/* Inner Scrollable Tab Track */}
-            <div
-              ref={dockContainerRef}
-              onScroll={updateScrollState}
-              role="tablist"
-              aria-label="Showcase stage project navigator"
-              className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none px-2 sm:px-2.5 py-0.5 max-w-[calc(100vw-2.5rem)] sm:max-w-[88vw] lg:max-w-[1240px]"
-            >
+            <LayoutGroup id="stage-dock">
+              <div
+                ref={dockContainerRef}
+                onScroll={updateScrollState}
+                role="tablist"
+                aria-label="Showcase stage project navigator"
+                className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none px-2 sm:px-2.5 py-0.5 max-w-[calc(100vw-2.5rem)] sm:max-w-[88vw] lg:max-w-[1240px]"
+              >
               {projects.map((proj, idx) => {
                 const isActive = idx === safeIndex;
 
@@ -880,7 +879,8 @@ export function ProjectsStageView({
                   </button>
                 );
               })}
-            </div>
+              </div>
+            </LayoutGroup>
 
             {/* Right Edge Inner Fade Hint */}
             <div
@@ -909,6 +909,5 @@ export function ProjectsStageView({
           </div>
         </div>
       </div>
-    </LazyMotion>
   );
 }

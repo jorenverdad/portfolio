@@ -1,14 +1,9 @@
 "use client";
 
 import React, { useMemo } from "react";
-import {
-  m,
-  LazyMotion,
-  domAnimation,
-  useReducedMotion,
-  type Variants,
-} from "motion/react";
+import { m, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
+import { SPRING_SMOOTH } from "@/lib/motion-presets";
 
 export interface ScrollRevealProps {
   readonly children: React.ReactNode;
@@ -16,7 +11,6 @@ export interface ScrollRevealProps {
   readonly delay?: number;
   readonly duration?: number;
   readonly yOffset?: number;
-  readonly blur?: number;
   readonly threshold?: number;
   readonly rootMargin?: string;
   readonly once?: boolean;
@@ -26,10 +20,10 @@ export function ScrollReveal({
   children,
   className,
   delay = 0,
-  duration = 0.8,
-  yOffset = 30,
-  threshold = 0.1,
-  rootMargin = "0px 0px -50px 0px",
+  duration = SPRING_SMOOTH.visualDuration,
+  yOffset = 24,
+  threshold = 0.15,
+  rootMargin = "0px 0px -60px 0px",
   once = true,
 }: ScrollRevealProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -44,11 +38,11 @@ export function ScrollReveal({
         opacity: 1,
         y: 0,
         transition: shouldReduceMotion
-          ? { duration: 0.3 }
+          ? { duration: 0.2 }
           : {
               type: "spring",
               bounce: 0,
-              duration,
+              visualDuration: duration,
               delay,
             },
       },
@@ -66,16 +60,14 @@ export function ScrollReveal({
   );
 
   return (
-    <LazyMotion features={domAnimation}>
-      <m.div
-        variants={variants}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportConfig}
-        className={cn(className)}
-      >
-        {children}
-      </m.div>
-    </LazyMotion>
+    <m.div
+      variants={variants}
+      initial="hidden"
+      whileInView="show"
+      viewport={viewportConfig}
+      className={cn(className)}
+    >
+      {children}
+    </m.div>
   );
 }

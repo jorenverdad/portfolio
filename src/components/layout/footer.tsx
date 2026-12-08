@@ -12,7 +12,8 @@ export function Footer({ className }: FooterProps) {
   return (
     <footer
       id="site-footer"
-      className={`bg-bg-base border-t border-edge-subtle pt-12 pb-8 relative overflow-hidden ${
+      style={{ '--intrinsic-height': '380px' } as React.CSSProperties}
+      className={`section-deferred bg-bg-base border-t border-edge-subtle pt-12 pb-8 relative overflow-hidden ${
         className ?? ''
       }`}
     >

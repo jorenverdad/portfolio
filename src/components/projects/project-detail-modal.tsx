@@ -3,6 +3,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
+import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   X,
   ArrowUpRight,
@@ -35,6 +36,7 @@ export function ProjectDetailModal({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [prevProjectId, setPrevProjectId] = useState(project?.id);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   // Reset active image index during render when project changes
   if (project?.id !== prevProjectId) {
@@ -124,21 +126,32 @@ export function ProjectDetailModal({
                       ref={videoRef}
                       src={project.video}
                       controls
-                      autoPlay
+                      autoPlay={!shouldReduceMotion}
                       muted
                       playsInline
                       className="size-full object-cover"
                     />
                   ) : displayImage ? (
-                    <Image
-                      src={displayImage}
-                      alt={project.title}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 900px"
-                      className="object-cover"
-                      priority
-                      loading="eager"
-                    />
+                    <AnimatePresence mode="wait" initial={false}>
+                      <m.div
+                        key={displayImage}
+                        initial={{ opacity: 0, scale: 0.99 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.99 }}
+                        transition={{ duration: 0.22, ease: "easeOut" }}
+                        className="relative size-full"
+                      >
+                        <Image
+                          src={displayImage}
+                          alt={project.title}
+                          fill
+                          sizes="(max-width: 1024px) 100vw, 900px"
+                          className="object-cover"
+                          priority
+                          loading="eager"
+                        />
+                      </m.div>
+                    </AnimatePresence>
                   ) : (
                     <div className="size-full flex flex-col items-center justify-center p-8 bg-linear-to-br from-bg-surface to-bg-void text-center">
                       <Layers className="size-10 text-brand-500 mb-3" />

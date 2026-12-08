@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   m,
-  useMotionValue,
-  useTransform,
   animate,
   useInView,
+  useReducedMotion,
   type Variants,
 } from "motion/react";
 import { FolderGit2, Users, Star, GitCommit } from "lucide-react";
 import type { GitHubStats } from "@/lib/github";
+import { EASE_OUT_EXPO } from "@/lib/motion-presets";
 
 interface StatItemConfig {
   readonly key: keyof GitHubStats;
@@ -25,6 +25,23 @@ const STAT_ITEMS: readonly StatItemConfig[] = [
   { key: "totalCommits", label: "Total Commits", icon: GitCommit },
 ] as const;
 
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.1 },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.65, ease: EASE_OUT_EXPO },
+  },
+};
+
 function AnimatedCounter({
   value,
   isInView,
@@ -32,31 +49,37 @@ function AnimatedCounter({
   readonly value: number;
   readonly isInView: boolean;
 }) {
-  const motionVal = useMotionValue(0);
-  const rounded = useTransform(motionVal, (v) => Math.round(v));
-  const [display, setDisplay] = useState(0);
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const unsubscribe = rounded.on("change", (latest) => {
-      setDisplay(latest as number);
-    });
-    return unsubscribe;
-  }, [rounded]);
+    const el = spanRef.current;
+    if (!el) return;
 
-  useEffect(() => {
+    if (shouldReduceMotion) {
+      el.textContent = value.toLocaleString();
+      return;
+    }
+
     if (!isInView) return;
 
-    const controls = animate(motionVal, value, {
-      duration: 2.5,
-      ease: [0.16, 1, 0.3, 1],
+    const controls = animate(0, value, {
+      duration: 1.8,
+      ease: EASE_OUT_EXPO,
+      onUpdate(latest) {
+        el.textContent = Math.round(latest).toLocaleString();
+      },
     });
 
     return () => controls.stop();
-  }, [isInView, value, motionVal]);
+  }, [isInView, value, shouldReduceMotion]);
 
   return (
-    <span className="tabular-nums font-heading text-5xl md:text-7xl lg:text-8xl font-light text-foreground tracking-tighter group-hover/stat:text-brand-500 transition-colors duration-500">
-      {display.toLocaleString()}
+    <span
+      ref={spanRef}
+      className="tabular-nums font-heading text-5xl md:text-7xl lg:text-8xl font-light text-foreground tracking-tighter group-hover/stat:text-brand-500 transition-colors duration-500"
+    >
+      {shouldReduceMotion ? value.toLocaleString() : "0"}
     </span>
   );
 }
@@ -69,27 +92,17 @@ export function GitHubStatsCard({ stats }: GitHubStatsCardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: "-50px" });
 
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.2 },
-    },
-  };
-
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] },
-    },
-  };
-
   return (
     <div ref={containerRef} className="w-full relative py-8 md:py-4 group">
-      {/* Ambient hover glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-full bg-brand-500/5 blur-[120px] rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+      {/* Zero-blur ambient hover glow */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-1000"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 70% at 50% 50%, color-mix(in oklch, var(--color-brand-500) 8%, transparent), transparent 70%)",
+        }}
+      />
 
       {/* Top and bottom subtle dividers */}
       <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-edge-subtle to-transparent opacity-50" />

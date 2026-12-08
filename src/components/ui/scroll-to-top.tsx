@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  motion,
+  m,
   AnimatePresence,
   useScroll,
   useSpring,
@@ -79,7 +79,7 @@ export function ScrollToTop({ threshold = 350, className = '' }: ScrollToTopProp
     <div className={`fixed bottom-6 right-6 md:bottom-8 md:right-8 z-40 ${className}`}>
       <AnimatePresence>
         {shouldShow && (
-          <motion.div
+          <m.div
             key="floating-scroll-to-top"
             initial={
               shouldReduceMotion
@@ -102,7 +102,7 @@ export function ScrollToTop({ threshold = 350, className = '' }: ScrollToTopProp
               visualDuration: 0.3,
             }}
           >
-            <motion.button
+            <m.button
               type="button"
               onClick={scrollToTop}
               whileHover={shouldReduceMotion ? {} : { scale: 1.08 }}
@@ -126,7 +126,7 @@ export function ScrollToTop({ threshold = 350, className = '' }: ScrollToTopProp
                   strokeWidth="2.5"
                 />
                 {/* Reactive Progress Ring with GPU pathLength animation */}
-                <motion.circle
+                <m.circle
                   cx="22"
                   cy="22"
                   r="18"
@@ -140,15 +140,15 @@ export function ScrollToTop({ threshold = 350, className = '' }: ScrollToTopProp
               </svg>
 
               {/* Upward Arrow Icon with spring hover micro-interaction */}
-              <motion.div
+              <m.div
                 className="relative z-10 flex items-center justify-center"
                 whileHover={shouldReduceMotion ? {} : { y: -2 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 20 }}
               >
                 <ArrowUp className="size-4 md:size-4.5 text-foreground/80 transition-colors duration-200 group-hover:text-brand-500" />
-              </motion.div>
-            </motion.button>
-          </motion.div>
+              </m.div>
+            </m.button>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

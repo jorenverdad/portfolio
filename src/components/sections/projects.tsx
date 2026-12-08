@@ -12,14 +12,18 @@ import Image from "next/image";
 import {
   m,
   AnimatePresence,
-  LazyMotion,
-  domMax,
-  MotionConfig,
+  LayoutGroup,
   useReducedMotion,
 } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { GridPattern } from "@/components/ui/grid-pattern";
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+} from "lucide-react";
 
 export type Project = {
   readonly id: string;
@@ -167,6 +171,7 @@ const ProjectCard = React.memo(function ProjectCard({
   const [hasBeenActive, setHasBeenActive] = useState(false);
   const [isHoverIntentActive, setIsHoverIntentActive] = useState(false);
   const [isVideoReady, setIsVideoReady] = useState(false);
+  const [isSlideshowPaused, setIsSlideshowPaused] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   if (isActive && !hasBeenActive) {
@@ -207,19 +212,28 @@ const ProjectCard = React.memo(function ProjectCard({
       setCurrentImageIndex(0);
       setIsHoverIntentActive(false);
       setIsVideoReady(false);
+      setIsSlideshowPaused(false);
     }
   }
 
-  // Autoplay slideshow when active
+  // Autoplay slideshow when active (respecting reduced motion & user pause)
   useEffect(() => {
-    if (!isActive || !hasMultipleImages || !images) return;
+    if (
+      !isActive ||
+      !hasMultipleImages ||
+      !images ||
+      shouldReduceMotion ||
+      isSlideshowPaused
+    ) {
+      return;
+    }
 
     const interval = setInterval(() => {
       setCurrentImageIndex((prev) => (prev + 1) % images.length);
     }, 4000);
 
     return () => clearInterval(interval);
-  }, [isActive, hasMultipleImages, images]);
+  }, [isActive, hasMultipleImages, images, shouldReduceMotion, isSlideshowPaused]);
 
   const handlePrev = useCallback(() => {
     if (!images || images.length === 0) return;
@@ -231,7 +245,7 @@ const ProjectCard = React.memo(function ProjectCard({
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
   }, [images]);
 
-  // Hover-intent debounce for video loading (250ms delay) to keep 60fps and zero lag on low-end PCs
+  // Hover-intent debounce for video loading (250ms delay)
   useEffect(() => {
     if (!isActive || shouldReduceMotion || !project.video) {
       return;
@@ -253,9 +267,8 @@ const ProjectCard = React.memo(function ProjectCard({
 
     const playPromise = video.play();
     if (playPromise !== undefined) {
-      playPromise.catch((err) => {
-        // Prevent unhandled promise rejection if unmounted or policy blocks autoplay
-        console.warn("Autoplay was prevented or interrupted:", err);
+      playPromise.catch(() => {
+        // Prevent unhandled promise rejection if unmounted or autoplay blocked
       });
     }
 
@@ -275,18 +288,19 @@ const ProjectCard = React.memo(function ProjectCard({
       initial={false}
       style={{
         flex: isActive ? 6 : 1,
+        borderRadius: 24,
       }}
       animate={{
         y: isDesktop ? (isActive ? 0 : project.yOffset) : 0,
       }}
       transition={{
         type: "spring",
-        stiffness: 160,
-        damping: 24,
+        stiffness: 170,
+        damping: 25,
         mass: 0.9,
       }}
       className={`
-        relative rounded-2xl md:rounded-3xl cursor-pointer group bg-bg-surface min-w-0 min-h-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 overflow-hidden
+        relative cursor-pointer group bg-bg-surface min-w-0 min-h-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 overflow-hidden
         ${isActive ? "h-full w-full" : "w-[90%] md:w-full h-full md:h-[85%]"}
       `}
       tabIndex={0}
@@ -298,7 +312,7 @@ const ProjectCard = React.memo(function ProjectCard({
         animate={{
           scale: isActive ? 1.0 : 1.2,
         }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       >
         {/* Base Poster Image (Rendered for ALL projects - never blank) */}
         {baseImage && (
@@ -313,8 +327,7 @@ const ProjectCard = React.memo(function ProjectCard({
                 ? "grayscale-0 brightness-100"
                 : "grayscale brightness-[0.4]"
             }`}
-            priority={index === 0}
-            loading={index === 0 ? "eager" : "lazy"}
+            loading="lazy"
           />
         )}
 
@@ -335,7 +348,7 @@ const ProjectCard = React.memo(function ProjectCard({
           />
         )}
 
-        {/* Slideshow for projects with multiple images (e.g. Mobile App) */}
+        {/* Slideshow for projects with multiple images */}
         {!project.video && hasMultipleImages && images && (
           <m.div
             className="absolute inset-0 w-full h-full"
@@ -343,7 +356,7 @@ const ProjectCard = React.memo(function ProjectCard({
             animate={{
               opacity: isActive ? 1 : 0,
             }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
             {hasBeenActive ? (
               <AnimatePresence initial={false} mode="popLayout">
@@ -352,7 +365,7 @@ const ProjectCard = React.memo(function ProjectCard({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5, ease: "easeInOut" }}
+                  transition={{ duration: 0.45, ease: "easeInOut" }}
                   className="absolute inset-0 w-full h-full"
                 >
                   <Image
@@ -362,8 +375,7 @@ const ProjectCard = React.memo(function ProjectCard({
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover"
-                    priority={currentImageIndex === 0}
-                    loading={currentImageIndex === 0 ? "eager" : "lazy"}
+                    loading="lazy"
                   />
                 </m.div>
               </AnimatePresence>
@@ -372,69 +384,96 @@ const ProjectCard = React.memo(function ProjectCard({
         )}
       </m.div>
 
-      {/* Story-style progress indicators at top */}
+      {/* Story-style progress indicators & Pause/Play control at top */}
       {isActive && hasMultipleImages && images && (
-        <div className="absolute top-4 left-4 right-4 z-30 flex gap-1.5">
-          {images.map((_, idx) => (
+        <div className="absolute top-4 left-4 right-4 z-30 flex items-center gap-2">
+          <div className="flex flex-1 gap-1.5">
+            {images.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setCurrentImageIndex(idx);
+                }}
+                className="h-1 flex-1 rounded-full overflow-hidden focus:outline-none pointer-events-auto cursor-pointer"
+                aria-label={`Go to slide ${idx + 1}`}
+              >
+                <div
+                  className={`h-full transition-colors duration-300 ${
+                    idx === currentImageIndex
+                      ? "bg-white"
+                      : "bg-white/30 hover:bg-white/50"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+          {!shouldReduceMotion && (
             <button
-              key={idx}
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
-                setCurrentImageIndex(idx);
+                setIsSlideshowPaused((prev) => !prev);
               }}
-              className="h-1 flex-1 rounded-full overflow-hidden focus:outline-none pointer-events-auto"
-              aria-label={`Go to slide ${idx + 1}`}
+              aria-label={
+                isSlideshowPaused ? "Play slideshow" : "Pause slideshow"
+              }
+              className="flex items-center justify-center size-6 rounded-full bg-black/50 hover:bg-black/75 text-white border border-white/15 backdrop-blur-md pointer-events-auto cursor-pointer transition-colors"
             >
-              <div
-                className={`h-full transition-all duration-300 ${
-                  idx === currentImageIndex
-                    ? "bg-white"
-                    : "bg-white/30 hover:bg-white/50"
-                }`}
-              />
+              {isSlideshowPaused ? (
+                <Play className="size-2.5" aria-hidden="true" />
+              ) : (
+                <Pause className="size-2.5" aria-hidden="true" />
+              )}
             </button>
-          ))}
+          )}
         </div>
       )}
 
-      {/* Floating Arrows */}
+      {/* Floating Arrows (individually keyed inside AnimatePresence) */}
       <AnimatePresence>
         {isActive && hasMultipleImages && images && (
-          <>
-            <m.button
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                handlePrev();
-              }}
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white border border-white/10 backdrop-blur-md transition-colors pointer-events-auto"
-              aria-label="Previous image"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </m.button>
-            <m.button
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                handleNext();
-              }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white border border-white/10 backdrop-blur-md transition-colors pointer-events-auto"
-              aria-label="Next image"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </m.button>
-          </>
+          <m.button
+            key="slide-prev"
+            type="button"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              handlePrev();
+            }}
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white border border-white/10 backdrop-blur-md transition-colors pointer-events-auto cursor-pointer"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </m.button>
+        )}
+        {isActive && hasMultipleImages && images && (
+          <m.button
+            key="slide-next"
+            type="button"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              handleNext();
+            }}
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white border border-white/10 backdrop-blur-md transition-colors pointer-events-auto cursor-pointer"
+            aria-label="Next image"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </m.button>
         )}
       </AnimatePresence>
 
@@ -442,21 +481,20 @@ const ProjectCard = React.memo(function ProjectCard({
       <m.div
         initial={false}
         animate={{ opacity: isActive ? 0.8 : 0 }}
-        transition={{ duration: 0.4 }}
+        transition={{ duration: 0.35 }}
         className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 rounded-2xl md:rounded-3xl"
       />
 
       {/* Content */}
       <div className="absolute inset-0 z-20 flex flex-col justify-end p-6 md:p-8">
-        {/* Expanded Content */}
         <m.div
           animate={{
             opacity: isActive ? 1 : 0,
             y: isActive ? 0 : 20,
           }}
           transition={{
-            duration: 0.4,
-            delay: isActive ? 0.1 : 0,
+            duration: 0.35,
+            delay: isActive ? 0.08 : 0,
           }}
           className={`flex flex-col gap-3 ${isActive ? "pointer-events-auto" : "pointer-events-none"}`}
         >
@@ -476,11 +514,12 @@ const ProjectCard = React.memo(function ProjectCard({
           <AnimatePresence>
             {isActive && (
               <m.div
-                initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                animate={{ opacity: 1, height: "auto", marginTop: 16 }}
-                exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                transition={{ duration: 0.25, ease: "easeInOut" }}
-                className="overflow-hidden"
+                key="explore-cta"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                className="mt-2"
               >
                 <Button
                   render={<Link href={`/projects?id=${project.id}`} />}
@@ -515,88 +554,86 @@ export function ProjectsSection({
   }, []);
 
   return (
-    <LazyMotion features={domMax}>
-      <MotionConfig reducedMotion="user">
-        <section
-          className={`py-32 bg-bg-void relative border-t border-edge-subtle overflow-hidden ${className ?? ""}`}
-        >
-          <GridPattern className="opacity-[0.05]" />
+    <section
+      className={`py-32 bg-bg-void relative border-t border-edge-subtle overflow-hidden ${className ?? ""}`}
+    >
+      <GridPattern className="opacity-[0.05]" />
 
-          <div className="container mx-auto px-6 relative z-10">
-            <div className="mb-16 md:mb-24">
-              {/* Section Label */}
-              <m.div
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="flex items-center gap-3.5 mb-10 md:mb-14 select-none"
-              >
-                <span className="font-mono text-xs md:text-sm font-bold text-brand-500 tracking-widest bg-brand-500/10 px-2.5 py-1 rounded-md border border-brand-500/20">
-                  02
-                </span>
-                <span className="font-mono text-xs md:text-sm font-medium text-muted-foreground/30">
-                  /
-                </span>
-                <span className="font-mono text-xs md:text-sm font-bold uppercase tracking-[0.25em] text-muted-foreground">
-                  Projects
-                </span>
-                <div className="h-px flex-1 bg-gradient-to-r from-edge-subtle/50 via-edge-subtle/10 to-transparent ml-4" />
-              </m.div>
+      <div className="container mx-auto px-6 relative z-10">
+        <div className="mb-16 md:mb-24">
+          {/* Section Label */}
+          <m.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.65, ease: "easeOut" }}
+            className="flex items-center gap-3.5 mb-10 md:mb-14 select-none"
+          >
+            <span className="font-mono text-xs md:text-sm font-bold text-brand-500 tracking-widest bg-brand-500/10 px-2.5 py-1 rounded-md border border-brand-500/20">
+              02
+            </span>
+            <span className="font-mono text-xs md:text-sm font-medium text-muted-foreground/30">
+              /
+            </span>
+            <span className="font-mono text-xs md:text-sm font-bold uppercase tracking-[0.25em] text-muted-foreground">
+              Projects
+            </span>
+            <div className="h-px flex-1 bg-gradient-to-r from-edge-subtle/50 via-edge-subtle/10 to-transparent ml-4" />
+          </m.div>
 
-              <m.div
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.8, ease: [0.21, 0.47, 0.32, 0.98] }}
-                className="max-w-4xl mx-auto flex flex-col items-center text-center relative z-30"
-              >
-                <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6">
-                  Featured <span className="text-brand-500">Projects.</span>
-                </h2>
+          <m.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.7, ease: [0.21, 0.47, 0.32, 0.98] }}
+            className="max-w-4xl mx-auto flex flex-col items-center text-center relative z-30"
+          >
+            <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6">
+              Featured <span className="text-brand-500">Projects.</span>
+            </h2>
 
-                <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-sans max-w-2xl leading-relaxed mb-8">
-                  Explore full-stack applications, custom design systems, and
-                  interactive web tools built to solve real problems and deliver
-                  clean user experiences.
-                </p>
+            <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-sans max-w-2xl leading-relaxed mb-8">
+              Explore full-stack applications, custom design systems, and
+              interactive web tools built to solve real problems and deliver
+              clean user experiences.
+            </p>
 
-                <Button
-                  variant="outline"
-                  render={<Link href="/projects" />}
-                  nativeButton={false}
-                  className="rounded-full px-8 border-edge-default hover:bg-bg-elevated hover:text-foreground transition-all duration-300 group"
-                >
-                  Explore All Projects
-                  <ArrowUpRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-                </Button>
-              </m.div>
-            </div>
-
-            {/* Accordion Layout */}
-            <div
-              className="flex flex-col md:flex-row w-full h-[520px] sm:h-[620px] md:h-[600px] gap-2 md:gap-3 items-center justify-center"
-              onMouseLeave={handleMouseLeave}
+            <Button
+              variant="outline"
+              render={<Link href="/projects" />}
+              nativeButton={false}
+              className="rounded-full px-8 border-edge-default hover:bg-bg-elevated hover:text-foreground transition-colors duration-300 group"
             >
-              {projects.map((project, index) => {
-                const isActive = hoveredId === project.id;
+              Explore All Projects
+              <ArrowUpRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+            </Button>
+          </m.div>
+        </div>
 
-                return (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    index={index}
-                    isActive={isActive}
-                    isDesktop={isDesktop}
-                    onActive={handleActive}
-                    hoveredId={hoveredId}
-                  />
-                );
-              })}
-            </div>
+        {/* Accordion Layout */}
+        <LayoutGroup id="featured-projects">
+          <div
+            className="flex flex-col md:flex-row w-full h-[520px] sm:h-[620px] md:h-[600px] gap-2 md:gap-3 items-center justify-center"
+            onMouseLeave={handleMouseLeave}
+          >
+            {projects.map((project, index) => {
+              const isActive = hoveredId === project.id;
+
+              return (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  index={index}
+                  isActive={isActive}
+                  isDesktop={isDesktop}
+                  onActive={handleActive}
+                  hoveredId={hoveredId}
+                />
+              );
+            })}
           </div>
-        </section>
-      </MotionConfig>
-    </LazyMotion>
+        </LayoutGroup>
+      </div>
+    </section>
   );
 }

@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { m, AnimatePresence, useScroll, useTransform } from "motion/react";
+import {
+  m,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useSpring,
+  useReducedMotion,
+} from "motion/react";
 import { ChevronRight, BookOpen } from "lucide-react";
 import { AcademicTelemetryDashboard } from "./telemetry";
 import { EDUCATION_ITEMS } from "./constants";
@@ -16,11 +23,14 @@ export function EducationView({ items = EDUCATION_ITEMS }: EducationViewProps) {
   const educationRefs = useRef<Array<HTMLDivElement | null>>([]);
   const timelineRef = useRef<HTMLDivElement>(null);
 
+  const shouldReduceMotion = useReducedMotion();
+
   const { scrollYProgress } = useScroll({
     target: timelineRef,
     offset: ["start center", "end center"],
   });
-  const scaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const rawScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const scaleY = useSpring(rawScaleY, { stiffness: 180, damping: 28 });
 
   useEffect(() => {
     const observerOptions = {
@@ -93,7 +103,7 @@ export function EducationView({ items = EDUCATION_ITEMS }: EducationViewProps) {
           <div className="flex flex-col gap-5">
             <div className="flex justify-between items-center border-b border-edge-subtle/30 pb-3.5 text-[10px] font-mono text-muted-foreground/50 font-bold uppercase tracking-wider">
               <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
                 ACADEMICS ACTIVE
               </div>
               <div>GPA: 2.00</div>
@@ -177,8 +187,13 @@ export function EducationView({ items = EDUCATION_ITEMS }: EducationViewProps) {
                   <AnimatePresence>
                     {isActive && (
                       <m.svg
+                        key="active-ring"
                         initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1, rotate: 360 }}
+                        animate={
+                          shouldReduceMotion
+                            ? { scale: 1, opacity: 1 }
+                            : { scale: 1, opacity: 1, rotate: 360 }
+                        }
                         exit={{ scale: 0.6, opacity: 0 }}
                         transition={{
                           rotate: {

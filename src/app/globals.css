@@ -78,17 +78,44 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-
-  --animate-marquee-right: marquee-right 40s linear infinite;
 }
 
 @keyframes marquee-right {
   0% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
   100% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track-right,
+.marquee-track-left {
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track-right {
+    animation: marquee-right var(--marquee-duration, 40s) linear infinite;
+  }
+
+  .marquee-track-left {
+    animation: marquee-left var(--marquee-duration, 40s) linear infinite;
+  }
+}
+
+.marquee-track-right[data-paused="true"],
+.marquee-track-left[data-paused="true"] {
+  animation-play-state: paused !important;
 }
 
 :root {
@@ -231,6 +258,46 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 5.5rem;
+  }
+}
+
+/* Native CSS rendering deferral for off-screen below-the-fold sections */
+.section-deferred {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--intrinsic-height, 800px);
+}
+
+/* Native CSS Scroll-Driven reading progress bar (progressive enhancement) */
+.scroll-progress-bar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes grow-scroll-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-bar {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 60;
+      pointer-events: none;
+      transform-origin: 0 50%;
+      background: linear-gradient(90deg, var(--brand-500), var(--warm-500));
+      animation: grow-scroll-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
   }
 }
 
@@ -255,7 +322,7 @@
   content: "";
   position: absolute;
   top: 0;
-  left: -150%;
+  left: 0;
   width: 120%;
   height: 100%;
   background: linear-gradient(
@@ -266,14 +333,16 @@
     rgba(255, 255, 255, 0.08) 70%,
     transparent
   );
-  transform: skewX(-25deg);
+  transform: translateX(-160%) skewX(-25deg);
   transition: none;
   pointer-events: none;
 }
 
-.shimmer-btn:hover::after {
-  left: 150%;
-  transition: left 0.8s ease-in-out;
+@media (prefers-reduced-motion: no-preference) {
+  .shimmer-btn:hover::after {
+    transform: translateX(220%) skewX(-25deg);
+    transition: transform 0.8s ease-in-out;
+  }
 }
 
 /* Empty grid cell entrance animation */
@@ -289,8 +358,135 @@
 }
 
 .animate-cell-empty {
-  opacity: 0;
-  animation: cellFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-cell-empty {
+    opacity: 0;
+    animation: cellFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+/* Telemetry Radar Animations (compositor-only, gated for reduced motion) */
+@keyframes radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radar-blip-1 {
+  0%, 8% {
+    opacity: 0.15;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  11% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  16% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  40%, 100% {
+    opacity: 0.15;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+@keyframes radar-blip-2 {
+  0%, 63% {
+    opacity: 0.1;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  66% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  71% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  95%, 100% {
+    opacity: 0.1;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+@keyframes radar-blip-3 {
+  0%, 81% {
+    opacity: 0.1;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  89% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0.1;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+@keyframes hud-lock {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ping-ring {
+  0% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.telemetry-blip-1,
+.telemetry-blip-2,
+.telemetry-blip-3 {
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .telemetry-radar-sweep {
+    animation: radar-spin 6s linear infinite;
+  }
+
+  .telemetry-blip-1 {
+    animation: radar-blip-1 6s linear infinite;
+  }
+
+  .telemetry-blip-2 {
+    animation: radar-blip-2 6s linear infinite;
+  }
+
+  .telemetry-blip-3 {
+    animation: radar-blip-3 6s linear infinite;
+  }
+
+  .telemetry-hud-lock {
+    animation: hud-lock 3s ease-in-out infinite;
+  }
+
+  .telemetry-ping-ring {
+    animation: ping-ring 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
+  }
 }
 
 /* Freeze CSS property transitions during theme switches so snapshots capture final target colors with zero interpolation ghosting */
@@ -319,6 +515,6 @@ html.theme-transitioning *::after {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
   }
 }

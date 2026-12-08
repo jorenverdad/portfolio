@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence, type Variants } from "motion/react";
+import { m, AnimatePresence, type Variants } from "motion/react";
 import { Terminal, X } from "lucide-react";
 import { MdConstruction } from "react-icons/md";
 import { cn } from "@/lib/utils";
@@ -73,11 +73,10 @@ export function WorkInProgress({
   const tooltipVariants: Variants = {
     hidden: {
       opacity: 0,
-      scale: 0.9,
-      y: position === "bottom" ? -15 : position === "top" ? 15 : 0,
-      x: position === "right" ? -15 : position === "left" ? 15 : 0,
-      rotateX: position === "bottom" ? -20 : position === "top" ? 20 : 0,
-      filter: "blur(10px)",
+      scale: 0.92,
+      y: position === "bottom" ? -12 : position === "top" ? 12 : 0,
+      x: position === "right" ? -12 : position === "left" ? 12 : 0,
+      rotateX: position === "bottom" ? -12 : position === "top" ? 12 : 0,
     },
     visible: {
       opacity: 1,
@@ -85,21 +84,19 @@ export function WorkInProgress({
       y: 0,
       x: 0,
       rotateX: 0,
-      filter: "blur(0px)",
       transition: {
         type: "spring",
-        stiffness: 300,
-        damping: 24,
+        stiffness: 320,
+        damping: 26,
         mass: 0.8,
       },
     },
     exit: {
       opacity: 0,
       scale: 0.95,
-      y: position === "bottom" ? -10 : position === "top" ? 10 : 0,
-      x: position === "right" ? -10 : position === "left" ? 10 : 0,
-      filter: "blur(5px)",
-      transition: { duration: 0.2, ease: "easeIn" },
+      y: position === "bottom" ? -8 : position === "top" ? 8 : 0,
+      x: position === "right" ? -8 : position === "left" ? 8 : 0,
+      transition: { duration: 0.18, ease: "easeIn" },
     },
   };
 
@@ -123,7 +120,8 @@ export function WorkInProgress({
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
+            key="wip-popover"
             variants={tooltipVariants}
             initial="hidden"
             animate="visible"
@@ -143,7 +141,7 @@ export function WorkInProgress({
             )}
           >
             {/* Animated Gradient Border */}
-            <motion.div
+            <m.div
               className="absolute inset-[-50%] bg-[conic-gradient(from_0deg_at_50%_50%,transparent_0%,var(--color-brand-500)_20%,transparent_40%)] opacity-70"
               animate={{ rotate: 360 }}
               transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
@@ -200,10 +198,10 @@ export function WorkInProgress({
                     <span className="text-brand-500">75%</span>
                   </div>
                   <div className="w-full h-1.5 bg-black/60 rounded-full overflow-hidden border border-white/5 relative">
-                    <motion.div
-                      className="absolute inset-y-0 left-0 bg-brand-500 rounded-full"
-                      initial={{ width: "0%" }}
-                      animate={{ width: "75%" }}
+                    <m.div
+                      className="absolute inset-0 bg-brand-500 rounded-full origin-left"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 0.75 }}
                       transition={{
                         delay: 0.4,
                         duration: 1.8,
@@ -211,7 +209,7 @@ export function WorkInProgress({
                       }}
                     />
                     {/* Scanning line effect */}
-                    <motion.div
+                    <m.div
                       className="absolute top-0 bottom-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent"
                       animate={{ x: ["-100%", "300%"] }}
                       transition={{
@@ -224,7 +222,7 @@ export function WorkInProgress({
                 </div>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

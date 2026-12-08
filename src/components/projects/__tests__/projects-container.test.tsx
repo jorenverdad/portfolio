@@ -63,8 +63,10 @@ describe("ProjectsContainer", () => {
     const mobileOption = screen.getByRole("checkbox", { name: /mobile app/i });
     fireEvent.click(mobileOption);
 
-    // "Uwu Hotel Booking" should be visible
-    expect(screen.getByText("Uwu Hotel Booking")).toBeInTheDocument();
+    // "Uwu Hotel Booking" should be visible (appears in both Stage card and dock tab)
+    expect(
+      screen.getAllByText("Uwu Hotel Booking").length,
+    ).toBeGreaterThan(0);
 
     // "VzStellar Website" (Full-stack) should not be visible
     expect(screen.queryByText("VzStellar Website")).not.toBeInTheDocument();

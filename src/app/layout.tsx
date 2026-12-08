@@ -3,7 +3,7 @@ import { Outfit, DM_Sans, Geist_Mono } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
-import "devicon/devicon.min.css";
+import { MotionProvider } from "@/components/providers/motion-provider";
 
 const fontHeading = Outfit({
   variable: "--font-outfit",
@@ -73,7 +73,8 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-background text-foreground font-sans selection:bg-brand-500 selection:text-white">
-        {children}
+        <div aria-hidden="true" className="scroll-progress-bar" />
+        <MotionProvider>{children}</MotionProvider>
         <Analytics />
         <SpeedInsights />
       </body>

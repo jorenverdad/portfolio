@@ -1,57 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { m } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { m, useInView, useReducedMotion } from "motion/react";
 
 export function TelemetryRadar() {
   return (
     <div className="relative w-36 h-36 mx-auto flex items-center justify-center select-none">
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        @keyframes radar-spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes radar-blip-1 {
-          0%, 8% { opacity: 0.15; transform: translate(-50%, -50%) scale(0.9); }
-          11% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); filter: drop-shadow(0 0 6px oklch(0.56 0.215 25)); }
-          16% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.0); }
-          40% { opacity: 0.15; transform: translate(-50%, -50%) scale(0.9); }
-          100% { opacity: 0.15; }
-        }
-        @keyframes radar-blip-2 {
-          0%, 63% { opacity: 0.1; transform: translate(-50%, -50%) scale(0.9); }
-          66% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); filter: drop-shadow(0 0 6px oklch(0.56 0.215 25)); }
-          71% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.0); }
-          95% { opacity: 0.1; transform: translate(-50%, -50%) scale(0.9); }
-          100% { opacity: 0.1; }
-        }
-        @keyframes radar-blip-3 {
-          0%, 81% { opacity: 0.1; transform: translate(-50%, -50%) scale(0.9); }
-          84% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); filter: drop-shadow(0 0 6px oklch(0.56 0.215 25)); }
-          89% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.0); }
-          10% { opacity: 0.1; transform: translate(-50%, -50%) scale(0.9); }
-          100% { opacity: 0.1; }
-        }
-        @keyframes hud-lock {
-          0%, 100% { border-color: rgba(224, 32, 32, 0.4); transform: scale(1); }
-          50% { border-color: rgba(224, 32, 32, 0.8); transform: scale(1.08); }
-        }
-        @keyframes ping-ring {
-          0% { transform: scale(0.5); opacity: 1; }
-          100% { transform: scale(2.2); opacity: 0; }
-        }
-      `,
-        }}
-      />
-
       <div
-        className="absolute inset-[2%] rounded-full overflow-hidden pointer-events-none"
+        className="absolute inset-[2%] rounded-full overflow-hidden pointer-events-none telemetry-radar-sweep"
         style={{
           background:
             "conic-gradient(from 0deg, transparent 0%, transparent 50%, oklch(0.56 0.215 25 / 0.02) 60%, oklch(0.56 0.215 25 / 0.1) 85%, oklch(0.56 0.215 25 / 0.22) 100%)",
-          animation: "radar-spin 6s linear infinite",
           transformOrigin: "center center",
         }}
       >
@@ -173,27 +132,15 @@ export function TelemetryRadar() {
       </svg>
 
       <div
-        className="absolute z-20 pointer-events-none"
-        style={{
-          top: "25%",
-          left: "70%",
-          animation: "radar-blip-1 6s linear infinite",
-        }}
+        className="absolute z-20 pointer-events-none telemetry-blip-1"
+        style={{ top: "25%", left: "70%" }}
       >
         <div className="w-1.5 h-1.5 rounded-full bg-brand-500 shadow-[0_0_8px_oklch(0.56_0.215_25)]" />
         <div
-          className="absolute inset-[-6px] rounded-full border border-brand-500/40"
-          style={{
-            animation: "ping-ring 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite",
-            animationDelay: "0.65s",
-          }}
+          className="absolute inset-[-6px] rounded-full border border-brand-500/40 telemetry-ping-ring"
+          style={{ animationDelay: "0.65s" }}
         />
-        <div
-          className="absolute -top-1.5 -left-1.5 w-[18px] h-[18px] border border-brand-500/40 rounded-sm"
-          style={{
-            animation: "hud-lock 3s ease-in-out infinite",
-          }}
-        >
+        <div className="absolute -top-1.5 -left-1.5 w-[18px] h-[18px] border border-brand-500/50 rounded-sm telemetry-hud-lock">
           <span className="absolute -bottom-3.5 left-[-4px] font-mono text-[5px] text-brand-100/80 bg-bg-void/90 px-0.5 border border-brand-500/20 rounded-sm scale-90 origin-left">
             TRK-2025
           </span>
@@ -201,20 +148,13 @@ export function TelemetryRadar() {
       </div>
 
       <div
-        className="absolute z-20 pointer-events-none"
-        style={{
-          top: "65%",
-          left: "25%",
-          animation: "radar-blip-2 6s linear infinite",
-        }}
+        className="absolute z-20 pointer-events-none telemetry-blip-2"
+        style={{ top: "65%", left: "25%" }}
       >
         <div className="w-1.5 h-1.5 rounded-full bg-brand-500 shadow-[0_0_8px_oklch(0.56_0.215_25)]" />
         <div
-          className="absolute inset-[-6px] rounded-full border border-brand-500/30"
-          style={{
-            animation: "ping-ring 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite",
-            animationDelay: "4.0s",
-          }}
+          className="absolute inset-[-6px] rounded-full border border-brand-500/30 telemetry-ping-ring"
+          style={{ animationDelay: "4.0s" }}
         />
         <span className="absolute -top-3 left-[-6px] font-mono text-[5px] text-muted-foreground/40 scale-75 origin-bottom">
           NODE_B
@@ -222,24 +162,17 @@ export function TelemetryRadar() {
       </div>
 
       <div
-        className="absolute z-20 pointer-events-none"
-        style={{
-          top: "40%",
-          left: "35%",
-          animation: "radar-blip-3 6s linear infinite",
-        }}
+        className="absolute z-20 pointer-events-none telemetry-blip-3"
+        style={{ top: "40%", left: "35%" }}
       >
         <div className="w-1.5 h-1.5 rounded-full bg-brand-500 shadow-[0_0_8px_oklch(0.56_0.215_25)]" />
         <div
-          className="absolute inset-[-6px] rounded-full border border-brand-500/30"
-          style={{
-            animation: "ping-ring 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite",
-            animationDelay: "5.06s",
-          }}
+          className="absolute inset-[-6px] rounded-full border border-brand-500/30 telemetry-ping-ring"
+          style={{ animationDelay: "5.06s" }}
         />
       </div>
 
-      <div className="absolute w-2 h-2 rounded-full bg-brand-500 shadow-[0_0_8px_rgba(224,32,32,0.6)] animate-ping" />
+      <div className="absolute w-2 h-2 rounded-full bg-brand-500 shadow-[0_0_8px_rgba(224,32,32,0.6)] motion-safe:animate-ping" />
       <div className="absolute w-1.5 h-1.5 rounded-full bg-brand-500 z-30" />
     </div>
   );
@@ -270,7 +203,7 @@ export function AcademicTelemetryDashboard() {
           strokeWidth="0.5"
         />
 
-        {/* GPA Progress Circle (97.5% full for 3.9/4.0) */}
+        {/* GPA Progress Circle */}
         <m.circle
           cx="50"
           cy="50"
@@ -286,7 +219,7 @@ export function AcademicTelemetryDashboard() {
           style={{ transformOrigin: "center center", rotate: "-90deg" }}
         />
 
-        {/* Major Core Completion (100% full) */}
+        {/* Major Core Completion */}
         <m.circle
           cx="50"
           cy="50"
@@ -331,12 +264,26 @@ export function AcademicTelemetryDashboard() {
           GPA
         </text>
       </svg>
-      <div className="absolute w-24 h-24 rounded-full border border-brand-500/5 animate-pulse pointer-events-none" />
+      <div className="absolute w-24 h-24 rounded-full border border-brand-500/5 motion-safe:animate-pulse pointer-events-none" />
     </div>
   );
 }
 
+const LOG_LINES = [
+  "SEC: HASH VALIDATION... OK",
+  "STATUS: SIGNED BY AUTHORITIES",
+  "SERVER: CERT-NET PORT 443 SECURE",
+  "DB-SYNC: CREDENTIAL OK",
+  "LIC-CHK: EXPIRE DATES CURRENT",
+  "KEY-VALID: NODE TRUSTED",
+  "AUTH: KEY DECRYPTION SUCCESS",
+] as const;
+
 export function CertificationsTelemetryDashboard() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(containerRef, { amount: 0.1 });
+  const shouldReduceMotion = useReducedMotion();
+
   const [log, setLog] = useState<readonly string[]>([
     "SYS: LOADING KEYCHAIN...",
     "AUTH: CONNECTING SSL/TLS",
@@ -345,32 +292,31 @@ export function CertificationsTelemetryDashboard() {
   ]);
 
   useEffect(() => {
-    const lines = [
-      "SEC: HASH VALIDATION... OK",
-      "STATUS: SIGNED BY AUTHORITIES",
-      "SERVER: CERT-NET PORT 443 SECURE",
-      "DB-SYNC: CREDENTIAL OK",
-      "LIC-CHK: EXPIRE DATES CURRENT",
-      "KEY-VALID: NODE TRUSTED",
-      "AUTH: KEY DECRYPTION SUCCESS",
-    ];
+    if (!isInView || shouldReduceMotion) return;
+
     let counter = 0;
     const interval = setInterval(() => {
       setLog((prev) => {
-        const next = [...prev.slice(1), lines[counter % lines.length]!];
+        const next = [
+          ...prev.slice(1),
+          LOG_LINES[counter % LOG_LINES.length]!,
+        ];
         counter++;
         return next;
       });
     }, 2200);
     return () => clearInterval(interval);
-  }, []);
+  }, [isInView, shouldReduceMotion]);
 
   return (
-    <div className="w-full bg-bg-void/60 border border-edge-subtle/70 rounded-2xl p-4.5 font-mono text-[9.5px] text-brand-100 flex flex-col gap-2 min-h-[145px] shadow-inner select-none relative overflow-hidden text-left">
-      <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-brand-500/20 to-transparent animate-pulse" />
+    <div
+      ref={containerRef}
+      className="w-full bg-bg-void/60 border border-edge-subtle/70 rounded-2xl p-4.5 font-mono text-[9.5px] text-brand-100 flex flex-col gap-2 min-h-[145px] shadow-inner select-none relative overflow-hidden text-left"
+    >
+      <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-brand-500/20 to-transparent motion-safe:animate-pulse" />
       <div className="text-[8.5px] text-muted-foreground/40 border-b border-edge-subtle/30 pb-1.5 flex justify-between uppercase font-bold tracking-wider">
         <span>Crypto Validation</span>
-        <span className="animate-pulse flex items-center gap-1">
+        <span className="motion-safe:animate-pulse flex items-center gap-1">
           <span className="w-1.5 h-1.5 rounded-full bg-brand-500" /> LIVE
         </span>
       </div>
@@ -411,7 +357,7 @@ export function ActivitiesTelemetryDashboard() {
                 "bg-bg-void/40 border-edge-subtle/30",
                 "bg-brand-500/15 border-brand-500/10",
                 "bg-brand-500/45 border-brand-500/20",
-                "bg-brand-500/85 border-brand-500/50 shadow-[0_0_8px_rgba(224,32,32,0.15)] animate-pulse",
+                "bg-brand-500/85 border-brand-500/50 shadow-[0_0_8px_rgba(224,32,32,0.15)] motion-safe:animate-pulse",
               ];
               return (
                 <div

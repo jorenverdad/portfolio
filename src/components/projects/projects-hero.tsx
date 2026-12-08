@@ -4,11 +4,9 @@ import React from "react";
 import { GridPattern } from "@/components/ui/grid-pattern";
 import {
   m,
-  LazyMotion,
-  domMax,
-  MotionConfig,
   type Variants,
 } from "motion/react";
+import { SPRING_SMOOTH } from "@/lib/motion-presets";
 import { FolderOpenDot, Layers, Cpu, Code2 } from "lucide-react";
 
 export interface ProjectsHeroProps {
@@ -17,12 +15,12 @@ export interface ProjectsHeroProps {
 }
 
 const containerVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.05,
+      staggerChildren: 0.07,
+      delayChildren: 0.03,
     },
   },
 };
@@ -32,10 +30,17 @@ const itemVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: {
-      duration: 0.5,
-      ease: [0.16, 1, 0.3, 1],
-    },
+    transition: SPRING_SMOOTH,
+  },
+};
+
+// Keep LCP <h1> immediately visible at opacity: 1
+const headlineVariants: Variants = {
+  hidden: { opacity: 1, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: SPRING_SMOOTH,
   },
 };
 
@@ -44,12 +49,10 @@ export function ProjectsHero({
   className = "",
 }: ProjectsHeroProps) {
   return (
-    <LazyMotion features={domMax}>
-      <MotionConfig reducedMotion="user">
-        <section
-          className={`relative pt-7 pb-7 sm:pt-9 sm:pb-8 md:pt-10 md:pb-8 overflow-hidden border-b border-edge-subtle/40 ${className}`}
-          aria-label="Projects overview and engineering archive"
-        >
+    <section
+      className={`relative pt-7 pb-7 sm:pt-9 sm:pb-8 md:pt-10 md:pb-8 overflow-hidden border-b border-edge-subtle/40 ${className}`}
+      aria-label="Projects overview and engineering archive"
+    >
           {/* Background Grid Pattern with smooth vignette fade matching Hero section */}
           <GridPattern className="opacity-25 dark:opacity-30 [mask-image:radial-gradient(ellipse_70%_70%_at_50%_40%,#000_15%,transparent_100%)]" />
 
@@ -84,7 +87,7 @@ export function ProjectsHero({
 
               {/* Title with clean, modern typographic balance */}
               <m.h1
-                variants={itemVariants}
+                variants={headlineVariants}
                 className="font-heading text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-extrabold tracking-tight text-foreground leading-[1.12] mb-3 max-w-3xl"
               >
                 Engineered Systems &{" "}
@@ -139,7 +142,5 @@ export function ProjectsHero({
             </m.div>
           </div>
         </section>
-      </MotionConfig>
-    </LazyMotion>
   );
 }

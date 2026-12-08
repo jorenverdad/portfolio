@@ -1,12 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { m, AnimatePresence, useScroll, useTransform } from "motion/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  m,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useSpring,
+  useReducedMotion,
+} from "motion/react";
 import { ChevronRight, Briefcase, MapPin } from "lucide-react";
 import { TelemetryRadar } from "./telemetry";
 import { JourneyMilestone } from "./types";
 import { DEFAULT_MILESTONES } from "./constants";
 import { calculateDuration } from "./utils";
+
+const emptySubscribe = () => () => {};
+
+function getClientYearMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${now.getMonth() + 1}`;
+}
+
+function getServerYearMonth(): string {
+  return "";
+}
 
 export interface ExperienceViewProps {
   readonly milestones?: ReadonlyArray<JourneyMilestone>;
@@ -15,15 +33,23 @@ export interface ExperienceViewProps {
 export function ExperienceView({
   milestones = DEFAULT_MILESTONES,
 }: ExperienceViewProps) {
+  const currentYearMonth = useSyncExternalStore(
+    emptySubscribe,
+    getClientYearMonth,
+    getServerYearMonth,
+  );
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const milestoneRefs = useRef<Array<HTMLDivElement | null>>([]);
   const timelineRef = useRef<HTMLDivElement>(null);
+
+  const shouldReduceMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: timelineRef,
     offset: ["start center", "end center"],
   });
-  const scaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const rawScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const scaleY = useSpring(rawScaleY, { stiffness: 180, damping: 28 });
 
   useEffect(() => {
     const observerOptions = {
@@ -96,7 +122,7 @@ export function ExperienceView({
           <div className="flex flex-col gap-5">
             <div className="flex justify-between items-center border-b border-edge-subtle/30 pb-3.5 text-[10px] font-mono text-muted-foreground/50 font-bold uppercase tracking-wider">
               <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
                 SYSTEM ACTIVE
               </div>
               <div>LOC: 37.7749° N</div>
@@ -181,7 +207,11 @@ export function ExperienceView({
             const location = milestone.location ?? "";
             const isActive = activeIndex === index;
             const duration = milestone.startDate
-              ? calculateDuration(milestone.startDate, milestone.endDate)
+              ? calculateDuration(
+                  milestone.startDate,
+                  milestone.endDate,
+                  currentYearMonth,
+                )
               : "";
             const dateText = milestone.period || milestone.year || "";
             const dateDisplay = duration
@@ -203,8 +233,13 @@ export function ExperienceView({
                   <AnimatePresence>
                     {isActive && (
                       <m.svg
+                        key="active-ring"
                         initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1, rotate: 360 }}
+                        animate={
+                          shouldReduceMotion
+                            ? { scale: 1, opacity: 1 }
+                            : { scale: 1, opacity: 1, rotate: 360 }
+                        }
                         exit={{ scale: 0.6, opacity: 0 }}
                         transition={{
                           rotate: {

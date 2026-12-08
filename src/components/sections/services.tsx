@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
-import { motion, useMotionValue, useMotionTemplate } from "motion/react";
+import { m, useMotionTemplate, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
+import { usePointerSpotlight } from "@/lib/use-pointer-spotlight";
+import { SPRING_SMOOTH } from "@/lib/motion-presets";
 
 export interface Service {
   readonly id: string;
@@ -74,6 +76,29 @@ const DEFAULT_SERVICES: ReadonlyArray<Service> = [
   },
 ];
 
+const serviceRowVariants: Variants = {
+  hidden: { opacity: 0, y: 32 },
+  visible: (index: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      ...SPRING_SMOOTH,
+      delay: Math.min(index * 0.06, 0.25),
+      staggerChildren: 0.04,
+      delayChildren: 0.12,
+    },
+  }),
+};
+
+const serviceTagVariants: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.35, ease: "easeOut" },
+  },
+};
+
 const ServiceRow = ({
   service,
   index,
@@ -81,60 +106,25 @@ const ServiceRow = ({
   service: Service;
   index: number;
 }) => {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const rectRef = React.useRef<DOMRect | null>(null);
-
-  const handleMouseEnter = React.useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      rectRef.current = e.currentTarget.getBoundingClientRect();
-    },
-    [],
-  );
-
-  const handleMouseMove = React.useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!rectRef.current) {
-        rectRef.current = e.currentTarget.getBoundingClientRect();
-      }
-      const { left, top } = rectRef.current;
-      mouseX.set(e.clientX - left);
-      mouseY.set(e.clientY - top);
-    },
-    [mouseX, mouseY],
-  );
-
-  const handleMouseLeave = React.useCallback(() => {
-    rectRef.current = null;
-  }, []);
+  const spotlight = usePointerSpotlight<HTMLDivElement>();
+  const spotlightBackground = useMotionTemplate`radial-gradient(800px circle at ${spotlight.x}px ${spotlight.y}px, rgba(150, 150, 150, 0.08), transparent 80%)`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
+    <m.div
+      custom={index}
+      variants={serviceRowVariants}
+      initial="hidden"
+      whileInView="visible"
       viewport={{ once: true, margin: "-50px" }}
-      transition={{
-        duration: 0.7,
-        delay: index * 0.1,
-        ease: [0.21, 0.47, 0.32, 0.98],
-      }}
-      onMouseEnter={handleMouseEnter}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={spotlight.onMouseEnter}
+      onMouseMove={spotlight.onMouseMove}
+      onMouseLeave={spotlight.onMouseLeave}
       className="group relative border-t border-edge-subtle py-8 sm:py-12 md:py-20 transition-colors duration-500 overflow-hidden hover:bg-bg-surface/30"
     >
       {/* Subtle Spotlight Effect */}
-      <motion.div
+      <m.div
         className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-        style={{
-          background: useMotionTemplate`
-            radial-gradient(
-              800px circle at ${mouseX}px ${mouseY}px,
-              rgba(150, 150, 150, 0.08),
-              transparent 80%
-            )
-          `,
-        }}
+        style={{ background: spotlightBackground }}
       />
 
       <div className="container mx-auto px-6 relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-4 items-start">
@@ -147,25 +137,19 @@ const ServiceRow = ({
 
         {/* Title & Tags */}
         <div className="md:col-span-5 flex flex-col justify-start">
-          <motion.h3 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-heading font-bold text-foreground mb-6 transition-transform duration-700 ease-out group-hover:translate-x-2">
+          <h3 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-heading font-bold text-foreground mb-6 transition-transform duration-700 ease-out group-hover:translate-x-2">
             {service.title}
-          </motion.h3>
+          </h3>
           {service.tags && (
             <div className="flex flex-wrap gap-2 mt-auto">
-              {service.tags.map((tag, i) => (
-                <motion.span
+              {service.tags.map((tag) => (
+                <m.span
                   key={tag}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{
-                    delay: index * 0.1 + i * 0.05 + 0.3,
-                    duration: 0.5,
-                  }}
+                  variants={serviceTagVariants}
                   className="px-3 py-1 rounded-full border border-edge-subtle text-[11px] uppercase tracking-wider font-mono text-muted-foreground group-hover:border-brand-500/30 group-hover:text-brand-500/80 transition-colors duration-300"
                 >
                   {tag}
-                </motion.span>
+                </m.span>
               ))}
             </div>
           )}
@@ -178,7 +162,7 @@ const ServiceRow = ({
           </p>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -193,16 +177,23 @@ export function ServicesSection({
         className,
       )}
     >
-      {/* Background ambient glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-[600px] bg-brand-500/5 blur-[120px] rounded-full pointer-events-none opacity-50" />
+      {/* Zero-blur background ambient glow */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[600px] pointer-events-none opacity-60"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 75% at 50% 0%, color-mix(in oklch, var(--color-brand-500) 8%, transparent), transparent 70%)",
+        }}
+      />
 
-      <div className="container mx-auto px-6 relative z-10 mb-24 md:mb-26s">
+      <div className="container mx-auto px-6 relative z-10 mb-20 md:mb-24">
         {/* Section Label */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
+        <m.div
+          initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
+          transition={SPRING_SMOOTH}
           className="flex items-center gap-3.5 mb-10 md:mb-14 select-none"
         >
           <span className="font-mono text-xs md:text-sm font-bold text-brand-500 tracking-widest bg-brand-500/10 px-2.5 py-1 rounded-md border border-brand-500/20">
@@ -215,17 +206,17 @@ export function ServicesSection({
             Services
           </span>
           <div className="h-px flex-1 bg-gradient-to-r from-edge-subtle/50 via-edge-subtle/10 to-transparent ml-4" />
-        </motion.div>
+        </m.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
+        <m.div
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: [0.21, 0.47, 0.32, 0.98] }}
+          transition={SPRING_SMOOTH}
           className="max-w-4xl mx-auto flex flex-col items-center text-center"
         >
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6">
-            Capabilities & <span className="text-brand-500 ">Services.</span>
+            Capabilities & <span className="text-brand-500">Services.</span>
           </h2>
 
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-sans max-w-2xl leading-relaxed">
@@ -233,7 +224,7 @@ export function ServicesSection({
             pixel-perfect user interfaces, and engaging digital content designed
             to scale your business.
           </p>
-        </motion.div>
+        </m.div>
       </div>
 
       <div className="relative z-10 w-full border-b border-edge-subtle">

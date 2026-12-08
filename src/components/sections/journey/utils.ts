@@ -4,8 +4,14 @@
  *
  * @param startDate - ISO month string "YYYY-MM"
  * @param endDate - ISO month string "YYYY-MM" or "present" (defaults to "present")
+ * @param currentYearMonth - Optional "YYYY-M" override for deterministic SSR/prerendering;
+ *                           empty string skips calculation during SSR without reading `new Date()`.
  */
-export function calculateDuration(startDate: string, endDate?: string): string {
+export function calculateDuration(
+  startDate: string,
+  endDate?: string,
+  currentYearMonth?: string,
+): string {
   if (!startDate) return "";
 
   const [startYearStr, startMonthStr] = startDate.split("-");
@@ -20,9 +26,19 @@ export function calculateDuration(startDate: string, endDate?: string): string {
   let endMonth: number;
 
   if (!endDate || endDate.toLowerCase() === "present") {
-    const now = new Date();
-    endYear = now.getFullYear();
-    endMonth = now.getMonth() + 1; // 1-indexed
+    if (currentYearMonth === "") return "";
+
+    if (currentYearMonth) {
+      const [curYearStr, curMonthStr] = currentYearMonth.split("-");
+      if (!curYearStr || !curMonthStr) return "";
+      endYear = parseInt(curYearStr, 10);
+      endMonth = parseInt(curMonthStr, 10);
+      if (isNaN(endYear) || isNaN(endMonth)) return "";
+    } else {
+      const now = new Date();
+      endYear = now.getFullYear();
+      endMonth = now.getMonth() + 1; // 1-indexed
+    }
   } else {
     const [endYearStr, endMonthStr] = endDate.split("-");
     if (!endYearStr || !endMonthStr) return "";

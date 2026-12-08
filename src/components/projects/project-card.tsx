@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import Image from "next/image";
+import { useReducedMotion } from "motion/react";
 import { ArrowUpRight, FileText, Layers, Video, UserCheck } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,11 @@ export const ProjectCard = React.memo(function ProjectCard({
   const [isHovered, setIsHovered] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   const handleMouseEnter = useCallback(() => {
     setIsHovered(true);
-    if (project.video && videoRef.current) {
+    if (project.video && videoRef.current && !shouldReduceMotion) {
       const playPromise = videoRef.current.play();
       if (playPromise !== undefined) {
         playPromise
@@ -36,7 +38,7 @@ export const ProjectCard = React.memo(function ProjectCard({
           });
       }
     }
-  }, [project.video]);
+  }, [project.video, shouldReduceMotion]);
 
   const handleMouseLeave = useCallback(() => {
     setIsHovered(false);
@@ -69,7 +71,7 @@ export const ProjectCard = React.memo(function ProjectCard({
         tabIndex={0}
         role="button"
         aria-label={`View details for ${project.title}`}
-        className="group relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-bg-surface/80 hover:bg-bg-elevated border border-edge-default hover:border-brand-500/40 shadow-xs hover:shadow-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
+        className="group relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-bg-surface/80 hover:bg-bg-elevated border border-edge-default hover:border-brand-500/40 shadow-xs hover:shadow-md transition-[transform,background-color,border-color,box-shadow] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
       >
         <div className="flex items-start gap-4 flex-1 min-w-0">
           {/* Thumbnail / Indicator */}
@@ -187,7 +189,7 @@ export const ProjectCard = React.memo(function ProjectCard({
       tabIndex={0}
       role="button"
       aria-label={`View details for ${project.title}`}
-      className="group relative flex flex-col rounded-3xl bg-bg-surface/90 hover:bg-bg-elevated border border-edge-default hover:border-brand-500/50 shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
+      className="group relative flex flex-col rounded-3xl bg-bg-surface/90 hover:bg-bg-elevated border border-edge-default hover:border-brand-500/50 shadow-xs hover:shadow-xl transition-[transform,background-color,border-color,box-shadow] duration-300 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer"
     >
       {/* Media Preview Box */}
       <div className="relative aspect-16/10 w-full overflow-hidden bg-bg-void border-b border-edge-subtle">
@@ -197,7 +199,7 @@ export const ProjectCard = React.memo(function ProjectCard({
             alt={project.title}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className={`object-cover transition-all duration-700 ${
+            className={`object-cover transition-[transform,filter] duration-700 ${
               isHovered ? "scale-105 brightness-105" : "scale-100"
             }`}
             priority={priority}

@@ -6,8 +6,14 @@ import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu, X } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
-import { motion } from "motion/react";
+import {
+  m,
+  LayoutGroup,
+  useScroll,
+  useMotionValueEvent,
+} from "motion/react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { SPRING_PILL, SPRING_SMOOTH } from "@/lib/motion-presets";
 
 export interface NavBarLink {
   readonly label: string;
@@ -30,24 +36,20 @@ const DEFAULT_LINKS: ReadonlyArray<NavBarLink> = [
 
 function scrollToSection(sectionId: string, e?: React.MouseEvent): void {
   e?.preventDefault();
+  if (typeof window === "undefined") return;
 
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("lazy-mount-trigger", { detail: "all" }),
-    );
-  }
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      const target = document.getElementById(sectionId);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
+  const prefersReduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const target = document.getElementById(sectionId);
+  if (target) {
+    target.scrollIntoView({
+      behavior: prefersReduced ? "auto" : "smooth",
     });
-  });
-
-  if (typeof window !== "undefined") {
-    window.history.replaceState(null, "", window.location.pathname);
   }
+
+  window.history.replaceState(null, "", window.location.pathname);
 }
 
 export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
@@ -57,28 +59,27 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const navRef = useRef<HTMLDivElement>(null);
+  const isFooterIntersectingRef = useRef(false);
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    const nextScrolled = latest > 20;
+    setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+    if (latest < 50) {
+      setActiveSection("home");
+    }
+  });
 
   useEffect(() => {
-    const handleScroll = () => {
+    const id = requestAnimationFrame(() => {
       setIsScrolled(window.scrollY > 20);
-
-      if (window.scrollY < 50) {
-        setActiveSection("home");
-      } else if (
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 20
-      ) {
-        setActiveSection("contact");
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    handleScroll();
-
-    return () => window.removeEventListener("scroll", handleScroll);
+    });
+    return () => cancelAnimationFrame(id);
   }, []);
 
   useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+
     const baseSectionIds = links
       .map((link) => link.href.replace("#", ""))
       .filter(Boolean);
@@ -89,27 +90,42 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
 
-    const observerOptions = {
-      root: null,
-      rootMargin: "-30% 0px -50% 0px",
-      threshold: 0,
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const atBottom =
-          window.innerHeight + window.scrollY >=
-          document.documentElement.scrollHeight - 20;
-        if (entry.isIntersecting && !atBottom) {
-          setActiveSection(entry.target.id);
-        }
-      });
-    }, observerOptions);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !isFooterIntersectingRef.current) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: "-30% 0px -50% 0px",
+        threshold: 0,
+      },
+    );
 
     elements.forEach((el) => observer.observe(el));
 
+    const footerEl = document.getElementById("site-footer");
+    let footerObserver: IntersectionObserver | null = null;
+    if (footerEl) {
+      footerObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isFooterIntersectingRef.current = Boolean(entry?.isIntersecting);
+          if (entry?.isIntersecting) {
+            setActiveSection("contact");
+          }
+        },
+        { root: null, threshold: 0.05 },
+      );
+      footerObserver.observe(footerEl);
+    }
+
     return () => {
-      elements.forEach((el) => observer.unobserve(el));
+      observer.disconnect();
+      footerObserver?.disconnect();
     };
   }, [links]);
 
@@ -118,10 +134,10 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
       className={`fixed top-0 inset-x-0 z-50 flex justify-center pointer-events-none ${className ?? ""}`}
     >
       <div
-        className={`pointer-events-auto transition-[width,height,border-radius,margin,padding,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center justify-center bg-bg-surface/65 backdrop-blur-xl backdrop-saturate-150 border border-edge-subtle ${
+        className={`pointer-events-auto transition-[max-width,transform,border-radius,box-shadow,background-color,border-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center justify-center bg-bg-surface/65 backdrop-blur-xl backdrop-saturate-150 border border-edge-subtle ${
           isScrolled
-            ? "w-[calc(100%-2rem)] xl:w-[1024px] mt-4 h-16 rounded-full shadow-lg shadow-black/10 px-6 md:px-8"
-            : "w-full h-20 rounded-none border-t-transparent border-x-transparent px-6"
+            ? "w-[calc(100%-2rem)] max-w-[1024px] translate-y-4 h-16 rounded-full shadow-lg shadow-black/10 px-6 md:px-8"
+            : "w-full max-w-full translate-y-0 h-18 rounded-none border-t-transparent border-x-transparent px-6"
         }`}
       >
         <div className="w-full flex items-center justify-between container mx-auto">
@@ -152,47 +168,45 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
           </Link>
 
           {/* Desktop Nav */}
-          <nav
-            ref={navRef}
-            onMouseLeave={() => setHoveredIndex(null)}
-            className="hidden md:flex items-center gap-1 relative py-2"
-          >
-            {links.map((link, idx) => {
-              const href = link.href.replace("#", "");
-              const isActive =
-                activeSection === href || activeSection.startsWith(href + "-");
-              const isPillActive =
-                hoveredIndex !== null ? hoveredIndex === idx : isActive;
-              return (
-                <a
-                  key={link.label}
-                  href={`/${link.href}`}
-                  onClick={(e) =>
-                    scrollToSection(link.href.replace("#", ""), e)
-                  }
-                  onMouseEnter={() => setHoveredIndex(idx)}
-                  className={`relative z-10 px-4 py-1.5 text-sm font-medium rounded-full transition-colors duration-300 ${
-                    isActive
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {isPillActive && (
-                    <motion.span
-                      layoutId="nav-pill"
-                      className="absolute inset-0 bg-brand-500/10 rounded-full -z-10"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 30,
-                      }}
-                    />
-                  )}
-                  {link.label}
-                </a>
-              );
-            })}
-          </nav>
+          <LayoutGroup id="main-nav">
+            <nav
+              ref={navRef}
+              onMouseLeave={() => setHoveredIndex(null)}
+              className="hidden md:flex items-center gap-1 relative py-2"
+            >
+              {links.map((link, idx) => {
+                const href = link.href.replace("#", "");
+                const isActive =
+                  activeSection === href || activeSection.startsWith(href + "-");
+                const isPillActive =
+                  hoveredIndex !== null ? hoveredIndex === idx : isActive;
+                return (
+                  <a
+                    key={link.label}
+                    href={`/${link.href}`}
+                    onClick={(e) =>
+                      scrollToSection(link.href.replace("#", ""), e)
+                    }
+                    onMouseEnter={() => setHoveredIndex(idx)}
+                    className={`relative z-10 px-4 py-1.5 text-sm font-medium rounded-full transition-colors duration-300 ${
+                      isActive
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {isPillActive && (
+                      <m.span
+                        layoutId="nav-pill"
+                        className="absolute inset-0 bg-brand-500/10 rounded-full -z-10"
+                        transition={SPRING_PILL}
+                      />
+                    )}
+                    {link.label}
+                  </a>
+                );
+              })}
+            </nav>
+          </LayoutGroup>
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-3">
@@ -202,8 +216,8 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
               rel="noopener noreferrer"
               className="relative overflow-hidden flex items-center gap-2 h-10 px-4 rounded-full border border-edge-default bg-bg-surface/80 hover:bg-bg-elevated hover:border-brand-500 text-muted-foreground hover:text-brand-500 text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-200 group shadow-sm hover:shadow-[0_0_15px_rgba(224,32,32,0.05)] active:scale-95"
             >
-              <div className="absolute inset-0 rounded-full bg-brand-500/0 group-hover:bg-brand-500/5 transition-all duration-300 blur-sm" />
-              <FaGithub className="relative z-10 size-4.5 transition-all duration-300 group-hover:scale-115 group-hover:rotate-6 text-foreground group-hover:text-brand-500" />
+              <div className="absolute inset-0 rounded-full bg-brand-500/0 group-hover:bg-brand-500/5 transition-colors duration-300" />
+              <FaGithub className="relative z-10 size-4.5 transition-transform duration-300 group-hover:scale-115 group-hover:rotate-6 text-foreground group-hover:text-brand-500" />
               <span className="relative z-10 text-foreground group-hover:text-brand-500 transition-colors duration-300">
                 GitHub
               </span>
@@ -229,7 +243,7 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
 
               {/* Drawer Content */}
               <Dialog.Popup
-                className={`fixed inset-y-0 right-0 z-50 w-full max-w-xs bg-bg-surface border-l border-edge-subtle p-8 shadow-2xl flex flex-col justify-between transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`fixed inset-y-0 right-0 z-50 w-full max-w-xs bg-bg-surface border-l border-edge-subtle p-8 shadow-2xl flex flex-col justify-between transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   open
                     ? "translate-x-0 opacity-100"
                     : "translate-x-full opacity-0"
@@ -240,7 +254,7 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
                     <span className="font-heading text-2xl font-bold tracking-tight text-foreground">
                       Menu<span className="text-brand-500">.</span>
                     </span>
-                    <Dialog.Close className="flex h-11 w-11 items-center justify-center rounded-lg border border-edge-default bg-bg-surface hover:bg-bg-elevated text-foreground transition-all duration-200 active:scale-95 focus:outline-none">
+                    <Dialog.Close className="flex h-11 w-11 items-center justify-center rounded-lg border border-edge-default bg-bg-surface hover:bg-bg-elevated text-foreground transition-colors duration-200 active:scale-95 focus:outline-none">
                       <X className="size-5" />
                     </Dialog.Close>
                   </div>
@@ -252,40 +266,44 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
                         activeSection === href ||
                         activeSection.startsWith(href + "-");
                       return (
-                        <a
+                        <m.a
                           key={link.label}
                           href={`/${link.href}`}
                           onClick={(e) => {
                             scrollToSection(link.href.replace("#", ""), e);
                             setOpen(false);
                           }}
-                          className={`text-lg font-medium transition-all duration-500 ease-out transform ${
+                          initial={false}
+                          animate={
+                            open
+                              ? { opacity: 1, x: 0 }
+                              : { opacity: 0, x: 24 }
+                          }
+                          transition={{
+                            ...SPRING_SMOOTH,
+                            delay: open ? idx * 0.045 : 0,
+                          }}
+                          className={`text-lg font-medium transition-colors duration-200 ${
                             isActive
                               ? "text-brand-500"
                               : "text-muted-foreground hover:text-foreground"
-                          } ${
-                            open
-                              ? "translate-x-0 opacity-100"
-                              : "translate-x-8 opacity-0"
                           }`}
-                          style={{
-                            transitionDelay: `${idx * 60}ms`,
-                          }}
                         >
                           {link.label}
-                        </a>
+                        </m.a>
                       );
                     })}
                   </nav>
                 </div>
 
-                <div
-                  className={`flex items-center gap-3 mt-12 transition-all duration-700 ease-out transform ${
-                    open
-                      ? "translate-y-0 opacity-100"
-                      : "translate-y-8 opacity-0"
-                  }`}
-                  style={{ transitionDelay: `${links.length * 60}ms` }}
+                <m.div
+                  initial={false}
+                  animate={open ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+                  transition={{
+                    ...SPRING_SMOOTH,
+                    delay: open ? links.length * 0.045 : 0,
+                  }}
+                  className="flex items-center gap-3 mt-12"
                 >
                   <a
                     href="https://github.com/jorenverdad"
@@ -293,14 +311,14 @@ export function NavBar({ links = DEFAULT_LINKS, className }: NavBarProps) {
                     rel="noopener noreferrer"
                     className="relative overflow-hidden flex-1 flex items-center justify-center gap-2 h-12 rounded-xl border border-edge-default bg-bg-surface hover:bg-bg-elevated hover:border-brand-500 text-muted-foreground hover:text-brand-500 text-base font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-200 group"
                   >
-                    <div className="absolute inset-0 rounded-xl bg-brand-500/0 group-hover:bg-brand-500/5 transition-all duration-300 blur-sm" />
-                    <FaGithub className="relative z-10 size-5 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 text-muted-foreground group-hover:text-brand-500" />
+                    <div className="absolute inset-0 rounded-xl bg-brand-500/0 group-hover:bg-brand-500/5 transition-colors duration-300" />
+                    <FaGithub className="relative z-10 size-5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 text-muted-foreground group-hover:text-brand-500" />
                     <span className="relative z-10 text-muted-foreground group-hover:text-brand-500 transition-colors duration-300">
                       jorenverdad
                     </span>
                   </a>
                   <ThemeToggle size="lg" variant="rounded" />
-                </div>
+                </m.div>
               </Dialog.Popup>
             </Dialog.Portal>
           </Dialog.Root>

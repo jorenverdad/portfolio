@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { m, LayoutGroup } from "motion/react";
+import { SPRING_PILL, SPRING_SMOOTH } from "@/lib/motion-presets";
 import {
   Search,
   X,
@@ -230,47 +232,58 @@ export function ProjectsContainer() {
               />
 
               {/* View Mode Toggle: Stage (1st), Grid (2nd), List (3rd) */}
-              <div className="flex items-center p-1 rounded-xl bg-bg-surface border border-edge-default shrink-0">
-                <button
-                  onClick={() => setViewMode("stage")}
-                  className={`p-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer ${
-                    viewMode === "stage"
-                      ? "bg-brand-500 text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  aria-label="Interactive Showcase Stage view"
-                  aria-pressed={viewMode === "stage"}
-                  title="Showcase Stage (Spatial Deck)"
-                >
-                  <GalleryHorizontalEnd className="size-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={`p-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer ${
-                    viewMode === "grid"
-                      ? "bg-brand-500 text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  aria-label="Grid layout view"
-                  aria-pressed={viewMode === "grid"}
-                  title="Grid View"
-                >
-                  <LayoutGrid className="size-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`p-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer ${
-                    viewMode === "list"
-                      ? "bg-brand-500 text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  aria-label="List layout view"
-                  aria-pressed={viewMode === "list"}
-                  title="List View"
-                >
-                  <List className="size-4" />
-                </button>
-              </div>
+              <LayoutGroup id="projects-view-mode">
+                <div className="flex items-center p-1 rounded-xl bg-bg-surface border border-edge-default shrink-0">
+                  {(
+                    [
+                      {
+                        mode: "stage",
+                        label: "Interactive Showcase Stage view",
+                        title: "Showcase Stage (Spatial Deck)",
+                        icon: GalleryHorizontalEnd,
+                      },
+                      {
+                        mode: "grid",
+                        label: "Grid layout view",
+                        title: "Grid View",
+                        icon: LayoutGrid,
+                      },
+                      {
+                        mode: "list",
+                        label: "List layout view",
+                        title: "List View",
+                        icon: List,
+                      },
+                    ] as const
+                  ).map(({ mode, label, title, icon: Icon }) => {
+                    const isActive = viewMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setViewMode(mode)}
+                        className={`relative p-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-pointer ${
+                          isActive
+                            ? "text-white"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                        aria-label={label}
+                        aria-pressed={isActive}
+                        title={title}
+                      >
+                        {isActive && (
+                          <m.span
+                            layoutId="projects-view-pill"
+                            className="absolute inset-0 rounded-lg bg-brand-500"
+                            transition={SPRING_PILL}
+                          />
+                        )}
+                        <Icon className="relative z-10 size-4" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
             </div>
           </div>
 
@@ -284,34 +297,43 @@ export function ProjectsContainer() {
 
         {/* Projects Layout Container: Stage first, then Grid, then List */}
         {filteredProjects.length > 0 ? (
-          viewMode === "stage" ? (
-            <ProjectsStageView
-              projects={filteredProjects}
-              onOpenDetail={handleOpenDetail}
-            />
-          ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {filteredProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  onOpenDetail={handleOpenDetail}
-                  viewMode="grid"
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {filteredProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  onOpenDetail={handleOpenDetail}
-                  viewMode="list"
-                />
-              ))}
-            </div>
-          )
+          <m.div
+            key={viewMode}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={SPRING_SMOOTH}
+          >
+            {viewMode === "stage" ? (
+              <ProjectsStageView
+                projects={filteredProjects}
+                onOpenDetail={handleOpenDetail}
+              />
+            ) : viewMode === "grid" ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                {filteredProjects.map((project, index) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    onOpenDetail={handleOpenDetail}
+                    viewMode="grid"
+                    priority={index < 3}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {filteredProjects.map((project, index) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    onOpenDetail={handleOpenDetail}
+                    viewMode="list"
+                    priority={index < 3}
+                  />
+                ))}
+              </div>
+            )}
+          </m.div>
         ) : (
           /* Empty State */
           <div className="flex-1 flex flex-col items-center justify-center p-12 text-center rounded-3xl bg-bg-surface/50 border border-edge-subtle/80 my-8">
